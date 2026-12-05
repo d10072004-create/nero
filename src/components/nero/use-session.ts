@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { askNero, speakNero, transcribeNero } from "@/lib/nero/ai";
 import { localAnswer } from "@/lib/nero/brain";
 import { neroDesktop } from "@/lib/nero/desktop";
+import { moodOf, publishStage, type NeroMood } from "@/lib/nero/stage";
 import { detectTier, modelForTier } from "@/lib/nero/hardware";
 import { copyFor } from "@/lib/nero/i18n";
 import { useNeroStore } from "@/lib/nero/store";
@@ -132,6 +133,7 @@ export function useNeroSession() {
   const copy = copyFor(settings.lang);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [neroState, setNeroState] = useState<NeroState>("idle");
+  const [mood, setMood] = useState<NeroMood>("talk");
   const [caption, setCaption] = useState("");
   const [level, setLevel] = useState(0);
   const [draft, setDraft] = useState("");
@@ -213,8 +215,14 @@ export function useNeroSession() {
       if (!line || typeof window === "undefined") return;
       stopSpeech();
       setNeroState("speaking");
+      setMood(moodOf(line));
       setCaption(line);
       const { voice, lang, rate, pitch, systemVoice } = useNeroStore.getState();
+      const desk = neroDesktop();
+      if (desk) {
+        const heard = await desk.speak(line, rate);
+        if (heard) return;
+      }
       if (voice !== "browser") {
         try {
           const cloud = await speakNero({ data: { text: line, voiceId: voice, language: lang } });
@@ -236,11 +244,6 @@ export function useNeroSession() {
           voiceWarned.current = true;
           push("system", copyFor(useNeroStore.getState().lang).voiceFallback);
         }
-      }
-      const desk = neroDesktop();
-      if (desk) {
-        const heard = await desk.speak(line, rate);
-        if (heard) return;
       }
       await new Promise<void>((resolve) => {
         const utterance = new SpeechSynthesisUtterance(line);
@@ -631,11 +634,16 @@ export function useNeroSession() {
     };
   }, [stopMeter, stopSpeech]);
 
+  useEffect(() => {
+    publishStage(neroState, mood);
+  }, [neroState, mood]);
+
   return {
     copy,
     settings,
     messages,
     neroState,
+    mood,
     caption,
     level,
     draft,

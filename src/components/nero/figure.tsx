@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { WALK_FRAMES } from "@/lib/nero/walk";
+import { WALK_FRAMES, TALK_FRAMES, LAUGH_FRAMES } from "@/lib/nero/walk";
+import type { NeroMood } from "@/lib/nero/stage";
 import { LOOK_ART, type LookId, type NeroPose, type NeroState } from "@/lib/nero/types";
 
 const FRAME_MS = 1000 / 12;
@@ -11,6 +12,7 @@ export function NeroActor({
   roam,
   motion,
   scale,
+  mood = "talk",
   label,
   onDoubleClick,
 }: {
@@ -19,11 +21,14 @@ export function NeroActor({
   roam: boolean;
   motion: "full" | "soft";
   scale: number;
+  mood?: NeroMood;
   label: string;
   onDoubleClick: () => void;
 }) {
   const cycle = WALK_FRAMES[look];
-  const walking = roam && motion === "full" && state === "idle" && !!cycle?.length;
+  const face = (mood === "laugh" ? LAUGH_FRAMES[look] : TALK_FRAMES[look]) ?? TALK_FRAMES[look];
+  const emoting = state === "speaking" && !!face?.length;
+  const walking = roam && motion === "full" && state === "idle" && !!cycle?.length && !emoting;
   const pose: NeroPose =
     state === "speaking" ? "speaking" : state === "listening" ? "listening" : state === "thinking" ? "thinking" : "idle";
   const still = LOOK_ART[look][pose];
@@ -41,8 +46,19 @@ export function NeroActor({
   }, [cycle]);
 
   useEffect(() => {
-    if (!walking) setShown(still);
-  }, [walking, still]);
+    if (!emoting || !face) {
+      if (!walking) setShown(still);
+      return;
+    }
+    let frame = 0;
+    setShown(face[0] ?? still);
+    const id = window.setInterval(() => {
+      frame = (frame + 1) % face.length;
+      const next = face[frame];
+      if (next) setShown(next);
+    }, 140);
+    return () => window.clearInterval(id);
+  }, [emoting, face, still, walking]);
 
   useEffect(() => {
     const mover = moverRef.current;

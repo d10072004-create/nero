@@ -57,6 +57,7 @@ export function Studio() {
     settings,
     messages,
     neroState,
+    mood,
     caption,
     level,
     draft,
@@ -177,6 +178,7 @@ export function Studio() {
             <NeroActor
               look={settings.look}
               state={neroState}
+              mood={mood}
               roam={settings.roam}
               motion={settings.motion}
               scale={settings.scale}
@@ -420,7 +422,7 @@ function SettingsPanel({
             <h3 className="text-sm text-muted">{copy.keys}</h3>
             {(["openai", "anthropic", "google", "moonshot"] as const).map((id) => (
               <label key={id} className="flex flex-col gap-1 text-xs text-subtle">
-                {id}
+                {id === "openai" ? "GPT" : id === "anthropic" ? "Claude" : id === "google" ? "Gemini" : "Kimi"}
                 <input
                   type="password"
                   autoComplete="off"

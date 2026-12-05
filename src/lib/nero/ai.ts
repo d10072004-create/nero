@@ -86,6 +86,7 @@ export const askNero = createServerFn({ method: "POST" })
           system,
           messages: [...data.history, { role: "user", content: data.text }],
         }),
+        signal: AbortSignal.timeout(20000),
       });
       if (!res.ok) return { ok: false, code: classify(res.status, await readError(res)), error: "anthropic" };
       const body = (await res.json()) as { content?: { text?: string }[] };
@@ -109,6 +110,7 @@ export const askNero = createServerFn({ method: "POST" })
             contents,
             generationConfig: { maxOutputTokens: 180, temperature: 0.7 },
           }),
+          signal: AbortSignal.timeout(20000),
         },
       );
       if (!res.ok) return { ok: false, code: classify(res.status, await readError(res)), error: "google" };
@@ -135,6 +137,7 @@ export const askNero = createServerFn({ method: "POST" })
         temperature: 0.7,
         messages: [{ role: "system", content: system }, ...data.history, { role: "user", content: data.text }],
       }),
+      signal: AbortSignal.timeout(20000),
     });
     if (!res.ok) {
       const error = await readError(res);
